@@ -1,0 +1,90 @@
+Project Development Plan
+Here is a phased, step-by-step plan to build the Employee Lunch & Breakfast Booking System as described. The plan is organized into logical phases with clear tasks, dependencies, and estimated focus areas to ensure the system fully meets the requirements: strict cutoff enforcement, no duplicate bookings, future-date-only bookings, individual daily records, secure admin access, and PDF reporting.
+Phase 1: Project Setup & Foundations
+
+Create separate folders for easy deployment:
+  - /frontend - React application
+  - /backend - Node.js + Express API
+Initialize backend: Node.js + Express project, install dependencies (express, mongoose, bcrypt, jsonwebtoken, cors, dotenv, etc.).
+Set up MongoDB Atlas cluster, create database/collection, and connect via Mongoose.
+Initialize frontend: Create React app with Vite, install dependencies (react-router-dom, axios, form libraries like react-hook-form, date picker, etc.).
+Configure environment variables for dev/prod (MongoDB URI, JWT secret, ports, etc.).
+Set up basic folder structure and ESLint/Prettier for both sides.
+
+Phase 2: Data Model & Business Rules (Backend Core)
+
+Define Mongoose schema for Booking:
+employeeName (string, required)
+psNumber (string, unique per date)
+departmentCode (string, required)
+date (Date, required, indexed)
+breakfast (boolean)
+lunch (boolean)
+createdAt, updatedAt
+Unique compound index on { psNumber, date } to prevent duplicates.
+
+Define schema for AdminUser (hashed password, username).
+Write utility functions for date handling (next working day, upcoming week range, cutoff check).
+
+Phase 3: Authentication & Authorization
+
+Implement admin registration/login endpoint (hash passwords with bcrypt).
+Implement JWT issuance on login and middleware to protect admin routes.
+Add protected admin dashboard route on frontend with login guard.
+
+Phase 4: Public Booking API & Strict Rules Enforcement
+
+Create POST /api/bookings endpoint.
+Enforce rules in request handler:
+Current time ≤ 8:00 PM (use server time or configurable timezone).
+All selected dates must be future dates (≥ tomorrow).
+For weekly booking: validate consecutive working days in upcoming week.
+Prevent duplicate: query for existing booking with same psNumber + date.
+Create one document per day (loop over selected dates).
+
+Create PUT /api/bookings endpoint for modification (same cutoff & future-date rules; delete old and insert new if needed).
+Add validation middleware (Joi or express-validator).
+
+Phase 5: Admin API & Reporting
+
+GET /api/bookings?date=YYYY-MM-DD or range queries.
+Aggregation endpoints for totals: total breakfast/lunch, department-wise breakdown.
+Meal Count Analysis:
+  - Breakfast Count = employees who booked breakfast (only-breakfast + both-meals).
+  - Lunch Count = employees who booked lunch (only-lunch + both-meals).
+  - Both-meals bookings are counted in BOTH breakfast and lunch totals separately.
+  - Example: 10 only-breakfast + 5 only-lunch + 3 both → Breakfast=13, Lunch=8.
+  - Counts displayed dynamically based on selected date/range filter.
+Integrate PDF generation library (pdfkit or puppeteer) to create downloadable reports (daily summary table + department breakdown + meal counts).
+Secure all admin endpoints with JWT middleware.
+
+Phase 6: Frontend Implementation
+
+Public booking page (no auth):
+Form with name, PS number, department code.
+Toggle for single day (next working day) or weekly.
+Date picker or checkbox grid for week days.
+Meal checkboxes (breakfast/lunch).
+Submit → API call → success message.
+
+Admin dashboard (protected):
+Login page.
+Date picker/filter for viewing bookings.
+Table of bookings + summary cards (total meals, department counts).
+Export PDF button for selected date/range.
+
+
+Phase 7: Testing & Edge Cases
+
+Unit tests for business rules (cutoff, duplicates, date validation).
+Integration tests for APIs.
+Frontend form validation and error handling.
+Test cutoff behavior (manual clock override in tests).
+
+Phase 8: Deployment & Final Touches
+
+Deploy backend to Render/Heroku/Vercel/Node server.
+Deploy frontend to Vercel/Netlify.
+Set up CORS, rate limiting, HTTPS.
+Add timezone handling (recommend Asia/Kolkata or configurable).
+Basic logging and error monitoring
